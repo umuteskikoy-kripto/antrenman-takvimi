@@ -1,0 +1,22 @@
+{
+  "name": "Antrenman Takvimi",
+  "short_name": "Antrenman",
+  "description": "Eyüpspor Antrenman Takvimi",
+  "start_url": "/antrenman-takvimi/antrenman-takvimi.html",
+  "display": "standalone",
+  "background_color": "#08090d",
+  "theme_color": "#08090d",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
