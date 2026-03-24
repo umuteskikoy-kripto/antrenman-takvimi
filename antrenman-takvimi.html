@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Antrenman Takvimi</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+:root {
+  --bg: #08090d;
+  --s1: #0f1116;
+  --s2: #161921;
+  --s3: #1d2029;
+  --border: #23262f;
+  --border2: #2c303c;
+  --acc: #c8a84b;
+  --acc2: #e8c96a;
+  --text: #dce0ec;
+  --text2: #8a90a4;
+  --muted: #50566a;
+  --green: #4caf7d;
+  --red: #e05c5c;
+  --r: 10px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-track{background:var(--s1);}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+
+/* AUTH */
+#auth{
+  position:fixed;inset:0;background:var(--bg);
+  display:flex;align-items:center;justify-content:center;
+  z-index:999;transition:opacity .35s,transform .35s;
+}
+#auth.out{opacity:0;pointer-events:none;transform:translateY(-10px);}
+.auth-card{
+  background:var(--s1);border:1px solid var(--border);
+  border-radius:18px;padding:48px 40px;width:340px;text-align:center;
+}
+.auth-logo{font-family:'Bebas Neue',cursive;font-size:26px;letter-spacing:3px;color:var(--acc);margin-bottom:4px;}
+.auth-sub{font-size:13px;color:var(--text2);margin-bottom:32px;line-height:1.5;}
+.pin-dots{display:flex;gap:12px;justify-content:center;margin-bottom:28px;}
+.pin-dot{width:14px;height:14px;border-radius:50%;background:var(--border2);transition:all .2s;}
+.pin-dot.filled{background:var(--acc);}
+.pin-dot.error{background:var(--red);}
+.numpad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+.num-btn{
+  background:var(--s2);border:1px solid var(--border);border-radius:var(--r);
+  padding:16px;font-size:20px;font-weight:500;color:var(--text);cursor:pointer;
+  transition:all .15s;user-select:none;font-family:'DM Mono',monospace;
+}
+.num-btn:hover{background:var(--s3);border-color:var(--border2);}
+.num-btn:active{transform:scale(.94);}
+.num-btn.skip{font-size:13px;color:var(--text2);font-family:'DM Sans',sans-serif;}
+.num-btn.del{font-size:16px;color:var(--text2);}
+.auth-error{color:var(--red);font-size:13px;margin-top:14px;min-height:18px;}
+.auth-hint{font-size:11px;color:var(--muted);margin-top:10px;line-height:1.5;}
+
+/* APP */
+#app{display:none;flex-direction:column;min-height:100vh;}
+#app.visible{display:flex;}
+
+/* HEADER */
+header{
+  padding:18px 28px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  background:var(--s1);position:sticky;top:0;z-index:10;
+}
+.logo{font-family:'Bebas Neue',cursive;font-size:20px;letter-spacing:3px;color:var(--acc);}
+.header-right{display:flex;align-items:center;gap:10px;}
+.admin-badge{
+  font-size:10px;background:rgba(200,168,75,.12);color:var(--acc);
+  border:1px solid rgba(200,168,75,.25);border-radius:20px;padding:3px 10px;
+  font-weight:600;letter-spacing:.8px;
+}
+.btn-sm{
+  background:var(--s2);border:1px solid var(--border);border-radius:8px;
+  padding:7px 13px;font-size:12px;color:var(--text2);cursor:pointer;
+  transition:all .15s;font-family:'DM Sans',sans-serif;
+}
+.btn-sm:hover{color:var(--text);border-color:var(--border2);}
+
+/* LAYOUT */
+.main{display:flex;flex:1;overflow:hidden;}
+
+/* CALENDAR PANEL */
+.cal-panel{flex:1;padding:28px;overflow-y:auto;}
+.cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;}
+.cal-month{font-family:'Bebas Neue',cursive;font-size:32px;letter-spacing:2px;}
+.cal-year{color:var(--acc);margin-left:8px;}
+.nav-btn{
+  background:var(--s2);border:1px solid var(--border);border-radius:8px;
+  width:34px;height:34px;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;color:var(--text2);font-size:16px;transition:all .15s;user-select:none;
+}
+.nav-btn:hover{color:var(--text);border-color:var(--border2);}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--border);}
+.cal-head{background:var(--s1);padding:9px 0;text-align:center;font-size:10px;font-weight:600;letter-spacing:1px;color:var(--muted);text-transform:uppercase;}
+.cal-cell{
+  background:var(--s1);min-height:86px;padding:10px;cursor:pointer;
+  transition:background .15s;position:relative;
+}
+.cal-cell:hover{background:var(--s2);}
+.cal-cell.other-month .day-n{color:var(--muted);}
+.cal-cell.today{background:rgba(200,168,75,.04);}
+.cal-cell.today .day-n{color:var(--acc);font-weight:600;}
+.cal-cell.selected{background:var(--s3);outline:2px solid var(--acc);outline-offset:-2px;}
+.cal-cell.has-data::after{
+  content:'';position:absolute;bottom:7px;right:7px;
+  width:6px;height:6px;border-radius:50%;background:var(--acc);
+}
+.day-n{font-size:13px;font-weight:500;color:var(--text2);margin-bottom:5px;}
+.session-chip{
+  font-size:10px;background:rgba(200,168,75,.1);color:var(--acc);
+  border-radius:4px;padding:2px 5px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+
+/* DETAIL PANEL */
+.detail-panel{
+  width:370px;border-left:1px solid var(--border);background:var(--s1);
+  display:flex;flex-direction:column;overflow:hidden;
+}
+.detail-empty{
+  flex:1;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:10px;padding:40px;text-align:center;
+}
+.detail-empty .ei{font-size:38px;opacity:.25;}
+.detail-empty p{color:var(--muted);font-size:13px;line-height:1.7;}
+.detail-content{display:flex;flex-direction:column;flex:1;overflow:hidden;}
+.detail-top{
+  padding:22px 22px 18px;border-bottom:1px solid var(--border);
+}
+.detail-date-str{font-size:11px;color:var(--acc);font-weight:600;letter-spacing:.5px;margin-bottom:4px;}
+.detail-title{font-size:17px;font-weight:600;line-height:1.3;}
+.detail-body{flex:1;overflow-y:auto;padding:18px 22px;}
+.detail-desc{font-size:13px;color:var(--text2);line-height:1.75;margin-bottom:18px;}
+.sec-label{font-size:10px;font-weight:600;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;margin-bottom:8px;}
+.media-card{
+  background:var(--s2);border:1px solid var(--border);border-radius:8px;
+  padding:12px 14px;display:flex;align-items:center;gap:10px;
+  cursor:pointer;transition:all .15s;text-decoration:none;color:var(--text);margin-bottom:7px;
+}
+.media-card:hover{border-color:var(--border2);background:var(--s3);}
+.mi{
+  width:36px;height:36px;border-radius:7px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:16px;
+}
+.mi.draw{background:rgba(200,168,75,.1);color:var(--acc);}
+.mi.vid{background:rgba(76,175,125,.1);color:var(--green);}
+.minfo{flex:1;min-width:0;}
+.mname{font-size:12px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.mtype{font-size:10px;color:var(--muted);margin-top:1px;}
+.marr{color:var(--muted);font-size:13px;}
+.detail-foot{padding:14px 22px;border-top:1px solid var(--border);display:flex;gap:8px;}
+.btn-primary{
+  flex:1;background:var(--acc);color:#08090d;border:none;border-radius:var(--r);
+  padding:10px;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;
+  font-family:'DM Sans',sans-serif;
+}
+.btn-primary:hover{background:var(--acc2);}
+.btn-danger{
+  background:transparent;color:var(--muted);border:1px solid var(--border);
+  border-radius:var(--r);padding:10px 13px;font-size:13px;cursor:pointer;
+  transition:all .15s;font-family:'DM Sans',sans-serif;
+}
+.btn-danger:hover{color:var(--red);border-color:var(--red);}
+
+/* MODAL */
+.overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.78);
+  z-index:200;display:flex;align-items:center;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity .25s;
+}
+.overlay.open{opacity:1;pointer-events:all;}
+.modal{
+  background:var(--s2);border:1px solid var(--border2);border-radius:14px;
+  width:490px;max-width:calc(100vw - 24px);max-height:88vh;overflow-y:auto;
+  transform:translateY(14px);transition:transform .25s;
+}
+.overlay.open .modal{transform:translateY(0);}
+.mh{
+  padding:22px 26px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.mh-title{font-size:16px;font-weight:600;}
+.mclose{background:none;border:none;color:var(--muted);font-size:22px;cursor:pointer;line-height:1;transition:color .15s;}
+.mclose:hover{color:var(--text);}
+.mb{padding:22px 26px;}
+.fg{margin-bottom:16px;}
+label{display:block;font-size:11px;font-weight:600;color:var(--text2);margin-bottom:7px;letter-spacing:.3px;}
+input[type=text],input[type=url],textarea{
+  width:100%;background:var(--s1);border:1px solid var(--border);border-radius:8px;
+  padding:10px 13px;font-size:13px;color:var(--text);font-family:'DM Sans',sans-serif;
+  transition:border-color .15s;outline:none;
+}
+input:focus,textarea:focus{border-color:var(--acc);}
+textarea{resize:vertical;min-height:76px;}
+input::placeholder,textarea::placeholder{color:var(--muted);}
+.lgroup{
+  background:var(--s1);border:1px solid var(--border);border-radius:8px;
+  padding:14px;margin-bottom:10px;
+}
+.lgroup-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.lgroup-title{font-size:11px;font-weight:600;color:var(--text2);}
+.btn-addlink{
+  background:none;border:1px solid var(--border2);border-radius:5px;
+  color:var(--text2);font-size:11px;padding:3px 9px;cursor:pointer;transition:all .15s;
+  font-family:'DM Sans',sans-serif;
+}
+.btn-addlink:hover{color:var(--acc);border-color:var(--acc);}
+.link-row{display:flex;gap:7px;margin-bottom:7px;align-items:center;}
+.link-row input{margin-bottom:0;}
+.link-row input:first-child{flex:0 0 130px;}
+.link-row input:last-of-type{flex:1;}
+.btn-rm{
+  background:none;border:1px solid var(--border);border-radius:6px;
+  color:var(--muted);width:30px;height:36px;cursor:pointer;font-size:13px;
+  transition:all .15s;display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.btn-rm:hover{color:var(--red);border-color:var(--red);}
+.mf{padding:14px 26px 22px;display:flex;gap:8px;justify-content:flex-end;}
+.btn-cancel{
+  background:var(--s1);border:1px solid var(--border);border-radius:8px;
+  padding:9px 18px;color:var(--text2);cursor:pointer;font-size:13px;transition:all .15s;
+  font-family:'DM Sans',sans-serif;
+}
+.btn-cancel:hover{color:var(--text);}
+.btn-save{
+  background:var(--acc);color:#08090d;border:none;border-radius:8px;
+  padding:9px 22px;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;
+  font-family:'DM Sans',sans-serif;
+}
+.btn-save:hover{background:var(--acc2);}
+
+/* TOAST */
+.toast{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(16px);
+  background:var(--s3);border:1px solid var(--border2);border-radius:8px;
+  padding:10px 18px;font-size:12px;font-weight:500;z-index:9999;
+  opacity:0;transition:all .28s;pointer-events:none;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.toast.ok{border-color:rgba(76,175,125,.4);color:var(--green);}
+.toast.err{border-color:rgba(224,92,92,.4);color:var(--red);}
+
+@media(max-width:860px){
+  .detail-panel{display:none;}
+  .detail-panel.mob{display:flex;position:fixed;inset:0;z-index:50;width:100%;}
+}
+</style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div id="auth">
+  <div class="auth-card">
+    <div class="auth-logo">⚽ Antrenman Takvimi</div>
+
+    <!-- TAB SWITCH -->
+    <div style="display:flex;gap:0;margin-bottom:28px;border:1px solid var(--border);border-radius:8px;overflow:hidden;">
+      <button id="tab-user" onclick="switchTab('user')" style="flex:1;padding:9px;font-size:12px;font-weight:600;cursor:pointer;border:none;background:var(--acc);color:#08090d;font-family:'DM Sans',sans-serif;transition:all .2s;">Teknik Ekip</button>
+      <button id="tab-admin" onclick="switchTab('admin')" style="flex:1;padding:9px;font-size:12px;font-weight:600;cursor:pointer;border:none;background:transparent;color:var(--text2);font-family:'DM Sans',sans-serif;transition:all .2s;">Admin</button>
+    </div>
+
+    <!-- USER LOGIN -->
+    <div id="user-login">
+      <div class="auth-sub">Takım şifresini girin</div>
+      <div style="position:relative;margin-bottom:16px;">
+        <input type="password" id="user-pw" placeholder="Şifre" onkeydown="if(event.key==='Enter')checkUser()" style="width:100%;background:var(--s2);border:1px solid var(--border);border-radius:8px;padding:12px 44px 12px 14px;font-size:15px;color:var(--text);font-family:'DM Sans',sans-serif;outline:none;transition:border-color .15s;">
+        <button onclick="togglePw('user-pw')" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--muted);cursor:pointer;font-size:15px;">👁</button>
+      </div>
+      <button onclick="checkUser()" style="width:100%;background:var(--acc);color:#08090d;border:none;border-radius:8px;padding:12px;font-size:14px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .15s;">Giriş Yap</button>
+      <div class="auth-error" id="user-err"></div>
+    </div>
+
+    <!-- ADMIN LOGIN -->
+    <div id="admin-login" style="display:none;">
+      <div class="auth-sub">Admin PIN kodunu girin</div>
+      <div class="pin-dots">
+        <div class="pin-dot" id="d0"></div>
+        <div class="pin-dot" id="d1"></div>
+        <div class="pin-dot" id="d2"></div>
+        <div class="pin-dot" id="d3"></div>
+      </div>
+      <div class="numpad">
+        <button class="num-btn" onclick="pp('1')">1</button>
+        <button class="num-btn" onclick="pp('2')">2</button>
+        <button class="num-btn" onclick="pp('3')">3</button>
+        <button class="num-btn" onclick="pp('4')">4</button>
+        <button class="num-btn" onclick="pp('5')">5</button>
+        <button class="num-btn" onclick="pp('6')">6</button>
+        <button class="num-btn" onclick="pp('7')">7</button>
+        <button class="num-btn" onclick="pp('8')">8</button>
+        <button class="num-btn" onclick="pp('9')">9</button>
+        <div></div>
+        <button class="num-btn" onclick="pp('0')">0</button>
+        <button class="num-btn del" onclick="pd()">⌫</button>
+      </div>
+      <div class="auth-error" id="auth-err"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <header>
+    <div class="logo">Antrenman Takvimi</div>
+    <div class="header-right">
+      <span class="admin-badge" id="rbadge" style="display:none">ADMİN</span>
+      <button class="btn-sm" id="btnlogout" onclick="logout()" style="display:none">Çıkış</button>
+      <button class="btn-sm" onclick="goToday()">Bugün</button>
+    </div>
+  </header>
+  <div class="main">
+    <div class="cal-panel">
+      <div class="cal-nav">
+        <div>
+          <span class="cal-month" id="cmname"></span>
+          <span class="cal-month cal-year" id="cyear"></span>
+        </div>
+        <div style="display:flex;gap:7px">
+          <div class="nav-btn" onclick="prevM()">‹</div>
+          <div class="nav-btn" onclick="nextM()">›</div>
+        </div>
+      </div>
+      <div class="cal-grid" id="cgrid"></div>
+    </div>
+    <div class="detail-panel" id="dpanel">
+      <div class="detail-empty" id="dempty">
+        <div class="ei">📅</div>
+        <p>Bir güne tıklayın<br>antrenman detayları burada görünecek</p>
+      </div>
+      <div class="detail-content" id="dcontent" style="display:none;flex-direction:column;flex:1;overflow:hidden;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="overlay" id="movlay" onclick="closeM(event)">
+  <div class="modal">
+    <div class="mh">
+      <div class="mh-title" id="mtitle">Antrenman Ekle</div>
+      <button class="mclose" onclick="closeMd()">×</button>
+    </div>
+    <div class="mb">
+      <div class="fg">
+        <label>BAŞLIK *</label>
+        <input type="text" id="ft" placeholder="ör. Pressing Blok & Pozisyonel Savunma">
+      </div>
+      <div class="fg">
+        <label>AÇIKLAMA</label>
+        <textarea id="fd" placeholder="Antrenman notları, odak noktaları, gözlemler..."></textarea>
+      </div>
+      <div class="lgroup">
+        <div class="lgroup-head">
+          <span class="lgroup-title">🗂 Çizimler — Google Drive Linkleri</span>
+          <button class="btn-addlink" onclick="addL('dc')">+ Ekle</button>
+        </div>
+        <div id="dc"></div>
+      </div>
+      <div class="lgroup">
+        <div class="lgroup-head">
+          <span class="lgroup-title">🎬 Videolar — Google Drive Linkleri</span>
+          <button class="btn-addlink" onclick="addL('vc')">+ Ekle</button>
+        </div>
+        <div id="vc"></div>
+      </div>
+    </div>
+    <div class="mf">
+      <button class="btn-cancel" onclick="closeMd()">İptal</button>
+      <button class="btn-save" onclick="saveS()">Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── CONFIG ────────────────────────────────────────
+const PIN = '1919';          // Admin PIN
+const USER_PW = 'eyup1919';  // Kullanıcı şifresi
+const SK = 'eyup_train_v1';
+
+// ── STATE ─────────────────────────────────────────
+let isAdmin = false, selDate = null, editDate = null;
+const now = new Date();
+let vy = now.getFullYear(), vm = now.getMonth();
+let pin = '';
+let data = {};
+
+const MN = ['OCAK','ŞUBAT','MART','NİSAN','MAYIS','HAZİRAN','TEMMUZ','AĞUSTOS','EYLÜL','EKİM','KASIM','ARALIK'];
+const DN = ['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
+const DFull = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+
+try { data = JSON.parse(localStorage.getItem(SK)) || {}; } catch { data = {}; }
+function persist() { localStorage.setItem(SK, JSON.stringify(data)); }
+
+// ── TAB SWITCH ────────────────────────────────────
+function switchTab(tab) {
+  const isUser = tab === 'user';
+  document.getElementById('user-login').style.display = isUser ? 'block' : 'none';
+  document.getElementById('admin-login').style.display = isUser ? 'none' : 'block';
+  document.getElementById('tab-user').style.background = isUser ? 'var(--acc)' : 'transparent';
+  document.getElementById('tab-user').style.color = isUser ? '#08090d' : 'var(--text2)';
+  document.getElementById('tab-admin').style.background = isUser ? 'transparent' : 'var(--acc)';
+  document.getElementById('tab-admin').style.color = isUser ? 'var(--text2)' : '#08090d';
+  if (!isUser) { pin = ''; updDots(); }
+}
+
+// ── USER LOGIN ────────────────────────────────────
+function checkUser() {
+  const val = document.getElementById('user-pw').value;
+  if (val === USER_PW) { enterApp(false); }
+  else {
+    document.getElementById('user-err').textContent = 'Hatalı şifre — tekrar deneyin';
+    document.getElementById('user-pw').style.borderColor = 'var(--red)';
+    setTimeout(() => {
+      document.getElementById('user-err').textContent = '';
+      document.getElementById('user-pw').style.borderColor = 'var(--border)';
+    }, 1500);
+  }
+}
+function togglePw(id) {
+  const el = document.getElementById(id);
+  el.type = el.type === 'password' ? 'text' : 'password';
+}
+
+// ── ADMIN PIN ─────────────────────────────────────
+function pp(d) {
+  if (pin.length >= 4) return;
+  pin += d;
+  updDots();
+  if (pin.length === 4) setTimeout(checkPin, 140);
+}
+function pd() {
+  pin = pin.slice(0,-1); updDots();
+  document.getElementById('auth-err').textContent = '';
+  document.querySelectorAll('.pin-dot').forEach(x => x.classList.remove('error'));
+}
+function updDots() {
+  for (let i=0;i<4;i++) {
+    const el = document.getElementById('d'+i);
+    el.classList.toggle('filled', i < pin.length);
+  }
+}
+function checkPin() {
+  if (pin === PIN) { isAdmin = true; enterApp(true); }
+  else {
+    document.querySelectorAll('.pin-dot').forEach(x => { x.classList.remove('filled'); x.classList.add('error'); });
+    document.getElementById('auth-err').textContent = 'Hatalı PIN — tekrar deneyin';
+    pin = '';
+    setTimeout(() => {
+      document.querySelectorAll('.pin-dot').forEach(x => x.classList.remove('error'));
+      document.getElementById('auth-err').textContent = '';
+    }, 1300);
+  }
+}
+function enterApp(admin) {
+  isAdmin = admin;
+  document.getElementById('auth').classList.add('out');
+  document.getElementById('app').style.display = 'flex';
+  if (isAdmin) {
+    document.getElementById('rbadge').style.display='inline';
+    document.getElementById('btnlogout').style.display='inline';
+  }
+  renderCal();
+}
+function logout() {
+  isAdmin = false; pin = ''; updDots();
+  document.getElementById('rbadge').style.display='none';
+  document.getElementById('btnlogout').style.display='none';
+  document.getElementById('auth').classList.remove('out');
+  document.getElementById('auth').style.display='flex';
+  document.getElementById('app').style.display='none';
+  selDate = null;
+  document.getElementById('auth-err').textContent='';
+  document.getElementById('user-pw').value='';
+  switchTab('user');
+}
+
+// ── CALENDAR ──────────────────────────────────────
+function dk(y,m,d) {
+  const dt = new Date(y,m,d);
+  return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+}
+function renderCal() {
+  document.getElementById('cmname').textContent = MN[vm];
+  document.getElementById('cyear').textContent = vy;
+  const g = document.getElementById('cgrid');
+  g.innerHTML = '';
+  DN.forEach(d => { const c=document.createElement('div'); c.className='cal-head'; c.textContent=d; g.appendChild(c); });
+  const first = new Date(vy,vm,1);
+  let sd = first.getDay()-1; if(sd<0)sd=6;
+  const dim = new Date(vy,vm+1,0).getDate();
+  const pd2 = new Date(vy,vm,0).getDate();
+  const today = new Date(); today.setHours(0,0,0,0);
+  for(let i=sd-1;i>=0;i--) {
+    const d=pd2-i, dt=dk(vy,vm-1,d);
+    g.appendChild(mkCell(d,dt,true));
+  }
+  for(let d=1;d<=dim;d++) {
+    const dt=dk(vy,vm,d);
+    const cell=mkCell(d,dt,false);
+    const cd=new Date(vy,vm,d); cd.setHours(0,0,0,0);
+    if(cd.getTime()===today.getTime()) cell.classList.add('today');
+    if(dt===selDate) cell.classList.add('selected');
+    if(data[dt]) { cell.classList.add('has-data'); const ch=document.createElement('div'); ch.className='session-chip'; ch.textContent=data[dt].title; cell.appendChild(ch); }
+    g.appendChild(cell);
+  }
+  const tot=sd+dim; const rem=tot%7===0?0:7-(tot%7);
+  for(let d=1;d<=rem;d++) { const dt=dk(vy,vm+1,d); g.appendChild(mkCell(d,dt,true)); }
+}
+function mkCell(day,dt,other) {
+  const c=document.createElement('div');
+  c.className='cal-cell'+(other?' other-month':'');
+  c.onclick=()=>selDay(dt);
+  const n=document.createElement('div'); n.className='day-n'; n.textContent=day;
+  c.appendChild(n); return c;
+}
+function prevM(){vm--;if(vm<0){vm=11;vy--;}renderCal();}
+function nextM(){vm++;if(vm>11){vm=0;vy++;}renderCal();}
+function goToday(){vy=now.getFullYear();vm=now.getMonth();renderCal();}
+
+// ── SELECT DAY ────────────────────────────────────
+function selDay(dt) {
+  selDate=dt; renderCal(); renderDetail();
+  if(window.innerWidth<860) document.getElementById('dpanel').classList.add('mob');
+}
+
+function renderDetail() {
+  const empty=document.getElementById('dempty');
+  const content=document.getElementById('dcontent');
+  if(!selDate){empty.style.display='flex';content.style.display='none';return;}
+  empty.style.display='none';
+  content.style.display='flex';
+  const s=data[selDate];
+  const [y,m,d]=selDate.split('-');
+  const dobj=new Date(+y,+m-1,+d);
+  const dstr=`${DFull[dobj.getDay()]}, ${+d} ${MN[+m-1]} ${y}`;
+
+  if(!s) {
+    content.innerHTML=`
+      <div class="detail-top">
+        <div class="detail-date-str">${dstr}</div>
+        <div class="detail-title" style="color:var(--muted);font-weight:400;font-size:13px">Kayıt yok</div>
+      </div>
+      <div style="flex:1;display:flex;align-items:center;justify-content:center;padding:32px;text-align:center">
+        <div>
+          <div style="font-size:32px;opacity:.18;margin-bottom:10px">📋</div>
+          <div style="color:var(--muted);font-size:12px;line-height:1.7">Bu gün için antrenman kaydı eklenmemiş</div>
+        </div>
+      </div>
+      ${isAdmin?`<div class="detail-foot"><button class="btn-primary" onclick="openM('${selDate}')">+ Antrenman Ekle</button></div>`:''}
+    `;
+    return;
+  }
+
+  let dHtml='', vHtml='';
+  if(s.drawings&&s.drawings.length) {
+    dHtml=`<div style="margin-bottom:16px"><div class="sec-label">Çizimler</div>${s.drawings.map((l,i)=>`<a class="media-card" href="${l.url}" target="_blank" rel="noopener"><div class="mi draw">🗂</div><div class="minfo"><div class="mname">${l.name||'Çizim '+(i+1)}</div><div class="mtype">Google Drive</div></div><span class="marr">↗</span></a>`).join('')}</div>`;
+  }
+  if(s.videos&&s.videos.length) {
+    vHtml=`<div style="margin-bottom:16px"><div class="sec-label">Videolar</div>${s.videos.map((l,i)=>`<a class="media-card" href="${l.url}" target="_blank" rel="noopener"><div class="mi vid">🎬</div><div class="minfo"><div class="mname">${l.name||'Video '+(i+1)}</div><div class="mtype">Google Drive</div></div><span class="marr">↗</span></a>`).join('')}</div>`;
+  }
+
+  content.innerHTML=`
+    <div class="detail-top">
+      <div class="detail-date-str">${dstr}</div>
+      <div class="detail-title">${s.title}</div>
+    </div>
+    <div class="detail-body">
+      ${s.desc?`<div class="detail-desc">${s.desc.replace(/\n/g,'<br>')}</div>`:''}
+      ${dHtml}${vHtml}
+      ${!dHtml&&!vHtml?'<div style="color:var(--muted);font-size:12px;text-align:center;padding:20px 0">Medya eklenmemiş</div>':''}
+    </div>
+    ${isAdmin?`<div class="detail-foot"><button class="btn-primary" onclick="openM('${selDate}')">Düzenle</button><button class="btn-danger" onclick="delS('${selDate}')">Sil</button></div>`:''}
+  `;
+}
+
+// ── MODAL ─────────────────────────────────────────
+function openM(dt) {
+  if(!isAdmin) return;
+  editDate=dt;
+  const s=data[dt]||{};
+  const [y,m,d]=dt.split('-');
+  document.getElementById('mtitle').textContent=s.title?'Antrenmanı Düzenle':`${+d} ${MN[+m-1]} ${y} — Ekle`;
+  document.getElementById('ft').value=s.title||'';
+  document.getElementById('fd').value=s.desc||'';
+  document.getElementById('dc').innerHTML='';
+  document.getElementById('vc').innerHTML='';
+  const dr=s.drawings||[]; if(!dr.length) addL('dc'); else dr.forEach(l=>addL('dc',l));
+  const vi=s.videos||[];   if(!vi.length) addL('vc'); else vi.forEach(l=>addL('vc',l));
+  document.getElementById('movlay').classList.add('open');
+  document.getElementById('ft').focus();
+}
+function addL(cid,val) {
+  const c=document.getElementById(cid);
+  const r=document.createElement('div'); r.className='link-row';
+  r.innerHTML=`<input type="text" placeholder="Ad (ör. Baskı Çizimi)" data-r="n" value="${val&&val.name?val.name:''}">
+    <input type="url" placeholder="https://drive.google.com/..." data-r="u" value="${val&&val.url?val.url:''}">
+    <button class="btn-rm" onclick="this.parentElement.remove()">×</button>`;
+  c.appendChild(r);
+}
+function colLinks(cid) {
+  return [...document.querySelectorAll(`#${cid} .link-row`)].map(r=>({
+    name:r.querySelector('[data-r=n]').value.trim(),
+    url:r.querySelector('[data-r=u]').value.trim()
+  })).filter(l=>l.url);
+}
+function saveS() {
+  const t=document.getElementById('ft').value.trim();
+  if(!t){toast('Başlık boş olamaz','err');return;}
+  data[editDate]={title:t,desc:document.getElementById('fd').value.trim(),drawings:colLinks('dc'),videos:colLinks('vc'),ts:Date.now()};
+  persist(); closeMd(); renderCal(); renderDetail();
+  toast('Kaydedildi ✓','ok');
+}
+function delS(dt) {
+  if(!confirm('Bu antrenman kaydı silinsin mi?')) return;
+  delete data[dt]; persist(); renderCal(); renderDetail();
+  toast('Kayıt silindi','err');
+}
+function closeM(e){if(e.target===document.getElementById('movlay'))closeMd();}
+function closeMd(){document.getElementById('movlay').classList.remove('open');}
+
+// ── TOAST ─────────────────────────────────────────
+function toast(msg,type){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.className=`toast ${type} show`;
+  setTimeout(()=>t.classList.remove('show'),2600);
+}
+
+// ── KEYBOARD ──────────────────────────────────────
+document.addEventListener('keydown',e=>{
+  const authHidden=document.getElementById('auth').classList.contains('out');
+  const adminVisible=document.getElementById('admin-login').style.display!=='none';
+  if(!authHidden && adminVisible){
+    if(e.key>='0'&&e.key<='9') pp(e.key);
+    if(e.key==='Backspace') pd();
+  }
+  if(e.key==='Escape') closeMd();
+});
+
+// init
+renderCal();
+</script>
+</body>
+</html>
